@@ -25,6 +25,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string
@@ -56,6 +57,7 @@ export type Database = {
           sort_order: number
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string | null
@@ -83,6 +85,7 @@ export type Database = {
           is_visible: boolean
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           alt?: string | null
           created_at?: string | null
@@ -115,6 +118,7 @@ export type Database = {
           sort_order: number | null
           time_range: string | null
         }
+        ComputedFields: never
         Insert: {
           cover_charge?: number | null
           created_at?: string | null
@@ -166,6 +170,7 @@ export type Database = {
           price_color: string | null
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           created_at?: string | null
@@ -217,6 +222,7 @@ export type Database = {
           subtitle: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string | null
@@ -250,6 +256,7 @@ export type Database = {
           key: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -270,6 +277,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
