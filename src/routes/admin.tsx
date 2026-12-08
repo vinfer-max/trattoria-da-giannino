@@ -1,23 +1,29 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Pencil, Trash2, Plus, Eye, EyeOff, Search, ImagePlus } from "lucide-react";
+import { Pencil, Trash2, Plus, Eye, EyeOff, Search, ImagePlus, Menu, X, ArrowUp, ArrowDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { MenuCategory, MenuItem } from "@/lib/menu";
-import { slugify, uploadImage, type SitePage } from "@/lib/cms";
+import { getVisiblePages, slugify, uploadImage, type SitePage } from "@/lib/cms";
 import { formatPrice, parsePrice } from "@/lib/price";
 import RichEditor from "@/components/RichEditor";
 import RichName from "@/components/RichName";
 import { plainName, nameEditorContent } from "@/lib/rich-name";
+import { markStyled, normalizeSeparators, normalizeWineDash, toInlineHtml } from "@/lib/rich-html";
 import ContactsAdmin from "@/components/ContactsAdmin";
 import { HomeTab } from "@/components/HomeEventsAdmin";
+import { DesignManager } from "@/components/DesignManager";
 import { PAGE_ICONS, PageIcon } from "@/lib/page-icons";
 import { getSettings, saveSetting } from "@/lib/cms";
 import { PRICE_COLOR_KEY } from "@/components/MenuSection";
+import { ABOUT_SECTIONS_KEY, newAboutSection, parseAboutSections, serializeAboutSections, type AboutSection } from "@/lib/about-sections";
 import { SortableList } from "@/components/SortableList";
 import { Toaster } from "@/components/ui/sonner";
+import logoAsset from "@/assets/logo-trattoria.png.asset.json";
+
+const logo = logoAsset.url;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,7 +53,10 @@ export const Route = createFileRoute("/admin")({
 
 const NONE = "__none__";
 const strip = (s: string | null | undefined) => (s ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-const cleanRich = (s: string) => (strip(s) ? s.trim() : "");
+// Toglie gli stili scritti a mano dal vecchio editor: il testo segue sempre il design del sito.
+/** Testo ricco salvato dall'area riservata: conserva la formattazione scelta (font, colore, dimensione). */
+const cleanRichStyled = (s: string) => (strip(s) ? markStyled(s.trim()) : "");
+const cleanName = (s: string) => (strip(s) ? markStyled(toInlineHtml(s).trim()) : "");
 
 async function persistOrder(table: "menu_categories" | "menu_items" | "site_pages", ordered: { id: string }[]) {
   const res = await Promise.all(ordered.map((it, i) => supabase.from(table).update({ sort_order: i + 1 }).eq("id", it.id)));
@@ -62,8 +71,9 @@ function AdminGate() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
   useEffect(() => {
-    document.documentElement.classList.add("dark");
-    return () => document.documentElement.classList.remove("dark");
+    const root = document.documentElement;
+    root.classList.add("dark", "admin-theme");
+    return () => root.classList.remove("dark", "admin-theme");
   }, []);
 
   useEffect(() => {
@@ -79,7 +89,7 @@ function AdminGate() {
   }, [session]);
 
   return (
-    <div className="pt-16 sm:pt-20 min-h-screen bg-background text-foreground">
+    <AdminShell>
       <Toaster />
       {!ready || (session && isAdmin === null) ? (
         <div className="px-6 py-12 text-muted-foreground">Caricamento…</div>
@@ -91,7 +101,114 @@ function AdminGate() {
             <Button variant="outline" onClick={() => supabase.auth.signOut()}>Esci</Button>
           </div>
         ) : <AdminPage />}
+    </AdminShell>
+  );
+}
+
+const SYSTEM = ["menu", "caffetteria", "drink", "vini"] as const;
+const defaultPages = [
+  { slug: "menu", title: "Menù" },
+  { slug: "caffetteria", title: "Caffetteria" },
+  { slug: "drink", title: "Drink List" },
+  { slug: "vini", title: "Carta dei Vini" },
+];
+
+/* Menù a tendina identico a quello delle pagine pubbliche: si apre da destra,
+   con logo, nome e gli stessi collegamenti. */
+function AdminShell({ children }: { children: ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { data: pages } = useQuery({ queryKey: ["pages"], queryFn: getVisiblePages });
+
+  const navLinks = [
+    { to: "/", label: "Home" },
+    ...(pages ?? defaultPages).map((p) => ({
+      to: (SYSTEM as readonly string[]).includes(p.slug) ? `/${p.slug}` : `/p/${p.slug}`,
+      label: p.title,
+    })),
+    { to: "/contatti", label: "Contatti" },
+  ];
+
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  return (
+    <div className="flex min-h-screen w-full bg-background text-foreground">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-sm md:px-6">
+          <Link to="/" className="flex min-w-0 items-center gap-3">
+            <img
+              src={logo}
+              alt="Trattoria da Giannino est. 1974"
+              className="logo-plate h-11 w-auto shrink-0 object-contain"
+            />
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate font-serif text-lg text-foreground">Trattoria da Giannino</span>
+              <span className="whitespace-nowrap text-[10px] tracking-[0.3em] text-muted-foreground uppercase">
+                Est. 1974
+              </span>
+            </span>
+          </Link>
+          <div className="flex-1" />
+          <span className="hidden text-[10px] tracking-[0.3em] text-muted-foreground uppercase sm:inline">
+            Area Riservata
+          </span>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="p-2 text-site-text-soft transition-colors hover:text-site-accent"
+            aria-label={menuOpen ? "Chiudi il menù" : "Apri il menù"}
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </header>
+        <main className="min-w-0 flex-1">{children}</main>
+      </div>
+
+      <div className={`fixed inset-0 z-40 transition-all duration-300 ${menuOpen ? "visible" : "invisible"}`}>
+        <div
+          className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${menuOpen ? "opacity-100" : "opacity-0"}`}
+          onClick={() => setMenuOpen(false)}
+        />
+        <aside
+          className={`absolute top-0 right-0 h-full w-72 bg-site-bg-soft border-l border-site-panel shadow-2xl transition-transform duration-300 ${menuOpen ? "translate-x-0" : "translate-x-full"}`}
+        >
+          <div className="p-6 pt-20">
+            <div className="mb-8 flex flex-col items-center text-center">
+              <img src={logo} alt="Trattoria da Giannino est. 1974" className="logo-plate h-20 w-auto object-contain mb-3" />
+              <div className="font-serif text-lg text-site-text">Trattoria da Giannino</div>
+              <div className="text-xs tracking-[0.25em] text-site-accent-strong/80 uppercase mt-0.5">Est. 1974</div>
+            </div>
+            <nav className="flex flex-col gap-1">
+              {navLinks.map((link) => (
+                <AdminNavLink key={link.to} to={link.to} label={link.label} onClick={() => setMenuOpen(false)} />
+              ))}
+            </nav>
+          </div>
+        </aside>
+      </div>
     </div>
+  );
+}
+
+function AdminNavLink({ to, label, onClick }: { to: string; label: string; onClick: () => void }) {
+  const className =
+    "px-4 py-3 text-base tracking-wide rounded-lg transition-colors text-site-text-soft hover:text-site-accent hover:bg-site-panel/50";
+  if (to.startsWith("/p/")) {
+    return (
+      <Link to="/p/$slug" params={{ slug: to.slice(3) }} className={className} onClick={onClick}>
+        {label}
+      </Link>
+    );
+  }
+  return (
+    <Link to={to as "/"} className={className} onClick={onClick}>
+      {label}
+    </Link>
   );
 }
 
@@ -106,21 +223,26 @@ function LoginForm() {
     if (error) toast.error("Credenziali non valide");
   }
   return (
-    <div className="px-6 py-16 max-w-sm mx-auto">
-      <h1 className="font-serif text-3xl mb-2">Accesso Admin</h1>
-      <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground mb-8">Area riservata</p>
-      <form onSubmit={submit} className="space-y-4">
-        <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
-        <div className="space-y-2"><Label htmlFor="pw">Password</Label><Input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
+    <div className="flex min-h-[75vh] items-center justify-center px-4 py-12">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-6 border border-border bg-card p-8">
+        <div className="text-center">
+          <h1 className="font-serif text-2xl text-foreground">Area Riservata</h1>
+          <p className="mt-2 text-xs tracking-[0.2em] text-muted-foreground uppercase">Accesso amministratore</p>
+          <div className="mx-auto mt-4 h-px w-16 bg-primary" />
+        </div>
+        <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></div>
+        <div className="space-y-2"><Label htmlFor="pw">Password</Label><Input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></div>
         <Button type="submit" className="w-full" disabled={busy}>{busy ? "Accesso…" : "Accedi"}</Button>
+        <p className="text-center text-xs text-muted-foreground">
+          <Link to="/" className="hover:text-site-accent">← Torna al sito</Link>
+        </p>
       </form>
-      <Link to="/" className="block mt-6 text-sm text-muted-foreground hover:text-foreground">← Torna al sito</Link>
     </div>
   );
 }
 
 /* ---------------- Pannello ---------------- */
-type Tab = "products" | "categories" | "sections" | "contacts" | "home";
+type Tab = "products" | "categories" | "sections" | "about" | "contacts" | "home" | "design";
 
 function AdminPage() {
   const qc = useQueryClient();
@@ -155,6 +277,11 @@ function AdminPage() {
 
   useEffect(() => { loadPages(); }, [loadPages]);
   useEffect(() => { refresh(); }, [refresh]);
+  // Se la pagina selezionata viene eliminata, si passa alla prima disponibile.
+  useEffect(() => {
+    const first = pages[0];
+    if (first && !pages.some((p) => p.slug === page)) setPage(first.slug);
+  }, [pages, page]);
 
   return (
     <div className="px-4 md:px-12 py-8 max-w-7xl mx-auto">
@@ -186,12 +313,14 @@ function AdminPage() {
       )}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-        <TabsList className="grid h-auto w-full max-w-xl grid-cols-3 sm:grid-cols-5 gap-1 [&>button]:min-w-0 [&>button]:py-2">
+        <TabsList className="grid h-auto w-full max-w-3xl grid-cols-3 sm:grid-cols-7 gap-1 [&>button]:min-w-0 [&>button]:py-2">
           <TabsTrigger value="products">Prodotti</TabsTrigger>
           <TabsTrigger value="categories">Categorie</TabsTrigger>
           <TabsTrigger value="sections">Pagine</TabsTrigger>
+          <TabsTrigger value="about">Chi siamo</TabsTrigger>
           <TabsTrigger value="contacts">Contatti</TabsTrigger>
           <TabsTrigger value="home">Home</TabsTrigger>
+          <TabsTrigger value="design">Design</TabsTrigger>
         </TabsList>
         <TabsContent value="products" className="mt-6">
           <ProductsManager page={page} categories={categories} products={products} loading={loadingData} onChange={refresh} />
@@ -202,8 +331,10 @@ function AdminPage() {
         <TabsContent value="sections" className="mt-6">
           <PagesManager pages={pages} onChange={loadPages} />
         </TabsContent>
+        <TabsContent value="about" className="mt-6"><DarkPanel><AboutManager onSaved={loadPages} /></DarkPanel></TabsContent>
         <TabsContent value="contacts" className="mt-6"><DarkPanel><ContactsAdmin /></DarkPanel></TabsContent>
         <TabsContent value="home" className="mt-6"><DarkPanel><HomeTab /></DarkPanel></TabsContent>
+        <TabsContent value="design" className="mt-6"><DesignManager /></TabsContent>
       </Tabs>
     </div>
   );
@@ -276,12 +407,12 @@ function PagesManager({ pages, onChange }: { pages: SitePage[]; onChange: () => 
         <SortableList items={pages} onReorder={async (next) => { await persistOrder("site_pages", next); onChange(); }}
           renderItem={(p) => (
             <div className="flex items-center justify-between gap-3 py-1 flex-1 min-w-0">
-              <div className="text-amber-400 [&>svg]:h-5 [&>svg]:w-5 shrink-0"><PageIcon name={p.icon} fallback={<span className="text-xs text-muted-foreground">—</span>} /></div>
+              <div className="text-site-accent [&>svg]:h-5 [&>svg]:w-5 shrink-0"><PageIcon name={p.icon} fallback={<span className="text-xs text-muted-foreground">—</span>} /></div>
               <div className="min-w-0 flex-1">
                 <p className={`font-serif text-lg ${p.is_visible ? "" : "text-muted-foreground line-through"}`}>{p.title}</p>
                 <p className="text-xs text-muted-foreground">{p.is_system ? `/${p.slug}` : `/p/${p.slug}`}{p.subtitle ? ` · ${strip(p.subtitle)}` : ""}</p>
               </div>
-              <RowActions visible={p.is_visible} onToggle={() => toggle(p)} onEdit={() => setEditing(p)} onDelete={() => setToDelete(p)} deletable={!p.is_system} />
+              <RowActions visible={p.is_visible} onToggle={() => toggle(p)} onEdit={() => setEditing(p)} onDelete={() => setToDelete(p)} />
             </div>
           )} />
       </div>
@@ -291,7 +422,9 @@ function PagesManager({ pages, onChange }: { pages: SitePage[]; onChange: () => 
           onSaved={() => { setCreating(false); setEditing(null); onChange(); }} />
       )}
       <ConfirmDelete open={!!toDelete} title={`Eliminare "${toDelete?.title}"?`}
-        description="Verranno eliminate anche tutte le categorie e i prodotti di questa pagina. L'operazione non è reversibile."
+        description={toDelete?.is_system
+          ? "È una pagina di sistema (Menù, Carta dei Vini, Drink List): verranno eliminate anche tutte le sue categorie e i prodotti e la pagina sparirà dal menù. L'indirizzo fisso del sito resterà attivo ma vuoto. L'operazione non è reversibile."
+          : "Verranno eliminate anche tutte le categorie e i prodotti di questa pagina. L'operazione non è reversibile."}
         onCancel={() => setToDelete(null)} onConfirm={doDelete} />
     </div>
   );
@@ -306,7 +439,7 @@ function PageDialog({ page, count, onClose, onSaved }: { page: SitePage | null; 
   const [saving, setSaving] = useState(false);
   async function save() {
     if (!title.trim()) { toast.error("Inserisci un nome"); return; }
-    const extra = { subtitle: cleanRich(subtitle) || null, content: cleanRich(content), icon };
+    const extra = { subtitle: cleanRichStyled(subtitle) || null, content: cleanRichStyled(content), icon };
     setSaving(true);
     const { error } = page
       ? await supabase.from("site_pages").update({ title: title.trim(), ...extra, is_visible: visible }).eq("id", page.id)
@@ -325,10 +458,10 @@ function PageDialog({ page, count, onClose, onSaved }: { page: SitePage | null; 
             <Label>Simbolo</Label>
             <div className="grid grid-cols-6 sm:grid-cols-9 gap-1.5">
               <button type="button" onClick={() => setIcon("")} title="Nessuno"
-                className={`h-10 rounded-md border text-xs ${icon === "" ? "border-amber-400 bg-amber-400/15 text-amber-300" : "border-border text-muted-foreground hover:border-amber-400/50"}`}>—</button>
+                className={`h-10 rounded-md border text-xs ${icon === "" ? "border-site-accent bg-site-accent/15 text-site-accent" : "border-border text-muted-foreground hover:border-site-accent/50"}`}>—</button>
               {Object.entries(PAGE_ICONS).map(([key, { label, Icon }]) => (
                 <button key={key} type="button" onClick={() => setIcon(key)} title={label} aria-label={label}
-                  className={`h-10 flex items-center justify-center rounded-md border ${icon === key ? "border-amber-400 bg-amber-400/15 text-amber-300" : "border-border text-foreground/80 hover:border-amber-400/50"}`}>
+                  className={`h-10 flex items-center justify-center rounded-md border ${icon === key ? "border-site-accent bg-site-accent/15 text-site-accent" : "border-border text-foreground/80 hover:border-site-accent/50"}`}>
                   <Icon className="h-5 w-5" />
                 </button>
               ))}
@@ -344,6 +477,163 @@ function PageDialog({ page, count, onClose, onSaved }: { page: SitePage | null; 
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* ---------------- Chi siamo ---------------- */
+function AboutManager({ onSaved }: { onSaved: () => void }) {
+  const [page, setPage] = useState<SitePage | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [title, setTitle] = useState("Chi siamo");
+  const [subtitle, setSubtitle] = useState("");
+  const [content, setContent] = useState("");
+  const [icon, setIcon] = useState("info");
+  const [visible, setVisible] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [sections, setSections] = useState<AboutSection[]>([]);
+  const [savingSections, setSavingSections] = useState(false);
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    getSettings().then((settings) => setSections(parseAboutSections(settings[ABOUT_SECTIONS_KEY]))).catch(() => {});
+  }, []);
+
+  const updateSection = (id: string, patch: Partial<AboutSection>) =>
+    setSections((list) => list.map((section) => (section.id === id ? { ...section, ...patch } : section)));
+
+  const moveSection = (index: number, direction: -1 | 1) =>
+    setSections((list) => {
+      const target = index + direction;
+      if (target < 0 || target >= list.length) return list;
+      const next = [...list];
+      const [item] = next.splice(index, 1);
+      if (!item) return list;
+      next.splice(target, 0, item);
+      return next;
+    });
+
+  async function saveSections() {
+    setSavingSections(true);
+    try {
+      await saveSetting(ABOUT_SECTIONS_KEY, serializeAboutSections(sections));
+      await qc.invalidateQueries({ queryKey: ["settings"] });
+      toast.success("Sezioni salvate");
+    } catch {
+      toast.error("Salvataggio non riuscito");
+    }
+    setSavingSections(false);
+  }
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("site_pages")
+      .select("*")
+      .ilike("slug", "chi-siamo%")
+      .order("created_at")
+      .limit(1);
+    if (error) toast.error(error.message);
+    const found = (data ?? [])[0] as SitePage | undefined;
+    setPage(found ?? null);
+    if (found) {
+      setTitle(found.title);
+      setSubtitle(found.subtitle ?? "");
+      setContent(found.content ?? "");
+      setIcon(found.icon ?? "info");
+      setVisible(found.is_visible);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function save() {
+    if (!title.trim()) { toast.error("Inserisci il titolo"); return; }
+    setSaving(true);
+    const payload = { title: title.trim(), subtitle: cleanRichStyled(subtitle) || null, content: cleanRichStyled(content), icon, is_visible: visible };
+    const { error } = page
+      ? await supabase.from("site_pages").update(payload).eq("id", page.id)
+      : await supabase.from("site_pages").insert({ ...payload, slug: "chi-siamo", sort_order: 5 });
+    if (error) {
+      setSaving(false);
+      toast.error(error.message);
+      return;
+    }
+    // Un solo salvataggio per tutto: pagina e sezioni di testo.
+    try {
+      await saveSetting(ABOUT_SECTIONS_KEY, serializeAboutSections(sections));
+      await qc.invalidateQueries({ queryKey: ["settings"] });
+    } catch {
+      toast.error("Pagina salvata, ma le sezioni no");
+    }
+    setSaving(false);
+    toast.success("Pagina e sezioni salvate");
+    await load();
+    onSaved();
+  }
+
+  if (loading) return <p className="text-sm text-muted-foreground">Caricamento…</p>;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        Qui gestisci la pagina "Chi siamo": titolo, sottotitolo, storia e simbolo.
+        {!page && " La pagina non esiste ancora: salva per crearla."}
+      </p>
+      <div className="space-y-2"><Label>Titolo</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+      <div className="space-y-2"><Label>Sottotitolo</Label><div className="rounded-md bg-site-bg p-1"><RichEditor value={subtitle} onChange={setSubtitle} /></div></div>
+      <div className="space-y-2"><Label>Testo della pagina</Label><div className="rounded-md bg-site-bg p-1"><RichEditor value={content} onChange={setContent} minHeight={260} /></div></div>
+      <div className="space-y-2">
+        <Label>Simbolo</Label>
+        <div className="grid grid-cols-6 sm:grid-cols-9 gap-1.5">
+          <button type="button" onClick={() => setIcon("")} title="Nessuno"
+            className={`h-10 rounded-md border text-xs ${icon === "" ? "border-site-accent bg-site-accent/15 text-site-accent" : "border-border text-muted-foreground hover:border-site-accent/50"}`}>—</button>
+          {Object.entries(PAGE_ICONS).map(([key, { label, Icon }]) => (
+            <button key={key} type="button" onClick={() => setIcon(key)} title={label} aria-label={label}
+              className={`h-10 flex items-center justify-center rounded-md border ${icon === key ? "border-site-accent bg-site-accent/15 text-site-accent" : "border-border text-foreground/80 hover:border-site-accent/50"}`}>
+              <Icon className="h-5 w-5" />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center gap-2"><Switch checked={visible} onCheckedChange={setVisible} id="vis-about" /><Label htmlFor="vis-about">Visibile</Label></div>
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <Button onClick={save} disabled={saving}>{saving ? "Salvataggio…" : "Salva pagina e sezioni"}</Button>
+        {page && (
+          <Button variant="outline" asChild>
+            <Link to="/p/$slug" params={{ slug: page.slug }} target="_blank">Apri la pagina</Link>
+          </Button>
+        )}
+      </div>
+
+      <div className="space-y-3 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Label>Sezioni di testo</Label>
+            <p className="text-xs text-muted-foreground">Blocchi con titolo e testo, come in Home: compaiono sotto il testo della pagina. Si salvano con "Salva pagina e sezioni" oppure con "Salva sezioni".</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setSections((list) => [...list, newAboutSection()])}>
+            <Plus className="h-4 w-4 mr-1" />Sezione
+          </Button>
+        </div>
+        {sections.length === 0 && <p className="text-sm text-muted-foreground">Nessuna sezione: aggiungine una con il pulsante "Sezione".</p>}
+        {sections.map((section, index) => (
+          <div key={section.id} className="space-y-2 rounded-lg border border-border p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input className="min-w-[180px] flex-1" placeholder="Titolo sezione (facoltativo)" value={section.title} onChange={(e) => updateSection(section.id, { title: e.target.value })} />
+              <Button variant="ghost" size="icon" title="Sposta su" disabled={index === 0} onClick={() => moveSection(index, -1)}><ArrowUp className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" title="Sposta giù" disabled={index === sections.length - 1} onClick={() => moveSection(index, 1)}><ArrowDown className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" title={section.is_visible ? "Nascondi" : "Mostra"} onClick={() => updateSection(section.id, { is_visible: !section.is_visible })}>
+                {section.is_visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
+              </Button>
+              <Button variant="ghost" size="icon" title="Elimina" onClick={() => setSections((list) => list.filter((item) => item.id !== section.id))}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+            <div className="rounded-md bg-site-bg p-1"><RichEditor value={section.content} onChange={(value) => updateSection(section.id, { content: value })} /></div>
+          </div>
+        ))}
+        <Button variant="outline" onClick={saveSections} disabled={savingSections}>{savingSections ? "Salvataggio…" : "Salva solo le sezioni"}</Button>
+      </div>
+    </div>
   );
 }
 
@@ -439,7 +729,7 @@ function CategoryDialog({ page, categories, category, onClose, onSaved }: { page
     if (coverN === null) { toast.error("Coperto non valido"); return; }
     setSaving(true);
     const parent = parentId === NONE ? null : parentId;
-    const base = { name: cleanRich(name), description: cleanRich(description), time_range: timeRange.trim() || null, cover_charge: coverN || null, parent_id: parent, is_visible: visible };
+    const base = { name: cleanName(name), description: cleanRichStyled(description), time_range: timeRange.trim() || null, cover_charge: coverN || null, parent_id: parent, is_visible: visible };
     const siblings = categories.filter((c) => c.parent_id === parent);
     const { error } = category
       ? await supabase.from("menu_categories").update(category.parent_id === parent ? base : { ...base, sort_order: siblings.length + 1 }).eq("id", category.id)
@@ -559,9 +849,9 @@ function ProductsManager({ page, categories, products, loading, onChange }: { pa
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className="flex-1 min-w-0">
                           <div className={`flex flex-wrap items-baseline gap-2 font-medium ${p.is_visible ? "" : "text-muted-foreground line-through"}`}>
-                            <RichName value={p.name} /><span className="ml-3 text-amber-400 tabular-nums" style={{ color: p.price_color || undefined }}>€ {formatPrice(p.price)}</span>
+                            <RichName value={p.name} /><span className="ml-3 text-site-accent tabular-nums" style={{ color: p.price_color || undefined }}>€ {formatPrice(p.price)}</span>
                           </div>
-                          {p.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{strip(p.description)}</p>}
+                          {p.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{strip(normalizeWineDash(p.description))}</p>}
                         </div>
                         <RowActions visible={p.is_visible} onToggle={() => patch(p, { is_visible: !p.is_visible })} onEdit={() => setEditing(p)} onDelete={() => setToDelete(p)} />
                       </div>
@@ -588,7 +878,9 @@ function ProductDialog({ page, categories, products, product, defaultCategoryId,
   page: string; categories: MenuCategory[]; products: MenuItem[]; product: MenuItem | null; defaultCategoryId: string; onClose: () => void; onSaved: () => void;
 }) {
   const [name, setName] = useState(nameEditorContent(product?.name ?? ""));
-  const [description, setDescription] = useState(product?.description ?? "");
+  // I trattini delle descrizioni sono sempre quelli semplici (" - "), così in
+  // modifica si vede subito la forma uniforme già usata dalla carta dei vini.
+  const [description, setDescription] = useState(normalizeSeparators(normalizeWineDash(product?.description ?? "")));
   const [price, setPrice] = useState(product ? formatPrice(product.price) : "");
   const [categoryId, setCategoryId] = useState(product ? (product.category_id ?? NONE) : defaultCategoryId);
   const [visible, setVisible] = useState(product?.is_visible ?? true);
@@ -604,7 +896,7 @@ function ProductDialog({ page, categories, products, product, defaultCategoryId,
     if (n === null) { toast.error("Prezzo non valido"); return; }
     setSaving(true);
     const cat = categoryId === NONE ? null : categoryId;
-    const base = { name: cleanRich(name), description: cleanRich(description) || null, price: n, category_id: cat, page: cat ? null : page, is_visible: visible, is_featured: featured, image_url: imageUrl || null, price_color: priceColor || null };
+    const base = { name: cleanName(name), description: cleanRichStyled(normalizeSeparators(normalizeWineDash(description))) || null, price: n, category_id: cat, page: cat ? null : page, is_visible: visible, is_featured: featured, image_url: imageUrl || null, price_color: priceColor || null };
     const groupSize = products.filter((p) => (p.category_id ?? NONE) === categoryId).length;
     const moved = !product || (product.category_id ?? NONE) !== categoryId;
     const payload = moved ? { ...base, sort_order: groupSize + 1 } : base;
@@ -738,7 +1030,7 @@ function SearchDialog({ open, onOpenChange, pages, onJump }: { open: boolean; on
                         {mp.map((p) => (
                           <li key={p.id}>
                             <button type="button" onClick={() => onJump(itemPage(p), "products")} className="w-full text-left py-2 px-1 hover:bg-muted transition-colors">
-                              <div className="flex flex-wrap items-baseline gap-2 font-medium"><RichName value={p.name} /><span className="ml-2 text-amber-400 tabular-nums">€ {formatPrice(p.price)}</span></div>
+                              <div className="flex flex-wrap items-baseline gap-2 font-medium"><RichName value={p.name} /><span className="ml-2 text-site-accent tabular-nums">€ {formatPrice(p.price)}</span></div>
                               <p className="text-xs text-muted-foreground">{itemPath(p)}{!p.is_visible && " · nascosto"}</p>
                             </button>
                           </li>

@@ -3,11 +3,12 @@ import { Plus, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Save, ImagePlus } from "
 import { supabase } from "@/integrations/supabase/client";
 import { getSettings, saveSetting, uploadImage, type HomeSlide, type HomeSection, type SiteEvent } from "@/lib/cms";
 import RichEditor from "@/components/RichEditor";
+import { markStyled } from "@/lib/rich-html";
 
-const inputCls = "bg-stone-800 border border-stone-700 rounded px-3 py-2 text-sm text-stone-100";
-const btn = "p-1.5 rounded text-stone-400 hover:text-amber-400 hover:bg-stone-700 disabled:opacity-30";
-const addBtn = "inline-flex items-center gap-1.5 px-3 py-2 text-xs bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 rounded-lg";
-const card = "rounded-xl bg-stone-900/50 border border-stone-800/60";
+const inputCls = "bg-site-panel border border-site-panel-strong rounded px-3 py-2 text-sm text-site-text";
+const btn = "p-1.5 rounded text-site-muted hover:text-site-accent hover:bg-site-panel-strong disabled:opacity-30";
+const addBtn = "inline-flex items-center gap-1.5 px-3 py-2 text-xs bg-site-accent-strong/10 text-site-accent hover:bg-site-accent-strong/20 rounded-lg";
+const card = "rounded-xl bg-site-bg-soft/50 border border-site-panel/60";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = (t: string) => supabase.from(t as any) as any;
 
@@ -81,7 +82,7 @@ function Field({ value, onSave, className = "", placeholder, type = "text" }: { 
 
 /* ---------------- Home ---------------- */
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <div className={`${card} p-4 space-y-4`}><h2 className="font-serif text-xl text-amber-400">{title}</h2>{children}</div>;
+  return <div className={`${card} p-4 space-y-4`}><h2 className="font-serif text-xl text-site-accent">{title}</h2>{children}</div>;
 }
 
 export function HomeTab() {
@@ -92,31 +93,34 @@ export function HomeTab() {
   const set = (k: string, v: string) => setSettings((s) => ({ ...s, [k]: v }));
   const [saved, setSaved] = useState(false);
 
-  if (!settings) return <p className="text-stone-400">Caricamento…</p>;
+  if (!settings) return <p className="text-site-muted">Caricamento…</p>;
   async function saveTexts() {
-    for (const k of ["home_eyebrow", "home_title", "home_subtitle", "home_carousel_enabled", "home_carousel_interval"]) await saveSetting(k, settings![k] ?? "");
+    for (const k of ["home_eyebrow", "home_title", "home_subtitle", "home_carousel_enabled", "home_carousel_interval"]) {
+      const value = settings![k] ?? "";
+      await saveSetting(k, k === "home_title" || k === "home_subtitle" ? markStyled(value) : value);
+    }
     setSaved(true); setTimeout(() => setSaved(false), 2000);
   }
 
   return (
     <div className="space-y-6">
       <Section title="Testata">
-        <label className="block text-xs text-stone-400">Scritta piccola in alto
+        <label className="block text-xs text-site-muted">Scritta piccola in alto
           <input className={`${inputCls} w-full mt-1`} value={settings['home_eyebrow'] ?? ""} onChange={(e) => set("home_eyebrow", e.target.value)} />
         </label>
-        <div className="text-xs text-stone-400">Titolo<RichEditor value={settings['home_title'] ?? ""} onChange={(v) => set("home_title", v)} /></div>
-        <div className="text-xs text-stone-400">Sottotitolo<RichEditor value={settings['home_subtitle'] ?? ""} onChange={(v) => set("home_subtitle", v)} /></div>
-        <div className="flex flex-wrap gap-4 items-center text-sm text-stone-300">
+        <div className="text-xs text-site-muted">Titolo<RichEditor value={settings['home_title'] ?? ""} onChange={(v) => set("home_title", v)} /></div>
+        <div className="text-xs text-site-muted">Sottotitolo<RichEditor value={settings['home_subtitle'] ?? ""} onChange={(v) => set("home_subtitle", v)} /></div>
+        <div className="flex flex-wrap gap-4 items-center text-sm text-site-text-soft">
           <label className="flex items-center gap-2"><input type="checkbox" checked={settings['home_carousel_enabled'] === "true"} onChange={(e) => set("home_carousel_enabled", String(e.target.checked))} /> Carosello immagini attivo</label>
           <label className="flex items-center gap-2">Secondi per immagine
             <input type="number" min={2} className={`${inputCls} w-20`} value={settings['home_carousel_interval'] ?? "5"} onChange={(e) => set("home_carousel_interval", e.target.value)} />
           </label>
         </div>
-        <button onClick={saveTexts} className="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 text-stone-950 font-semibold rounded-lg"><Save className="w-4 h-4" /> {saved ? "Salvato!" : "Salva testata"}</button>
+        <button onClick={saveTexts} className="inline-flex items-center gap-2 px-4 py-2 bg-site-accent-strong text-site-bg font-semibold rounded-lg"><Save className="w-4 h-4" /> {saved ? "Salvato!" : "Salva testata"}</button>
       </Section>
 
       <Section title="Immagini della testata">
-        <p className="text-xs text-stone-400">Con il carosello spento viene mostrata solo la prima immagine visibile.</p>
+        <p className="text-xs text-site-muted">Con il carosello spento viene mostrata solo la prima immagine visibile.</p>
         {slides.map((s, i) => (
           <div key={s.id} className="flex flex-wrap gap-2 items-center">
             <img src={s.image_url} alt="" className="w-24 h-16 object-cover rounded" />
@@ -141,13 +145,13 @@ function SectionEditor({ s, idx, list, reload }: { s: HomeSection; idx: number; 
   const [content, setContent] = useState(s.content);
   const [title, setTitle] = useState(s.title ?? "");
   return (
-    <div className="rounded-lg border border-stone-800 p-3 space-y-2">
+    <div className="rounded-lg border border-site-panel p-3 space-y-2">
       <div className="flex gap-2 items-center">
         <input className={`${inputCls} flex-1`} placeholder="Titolo sezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} />
         <Controls table="home_sections" list={list} idx={idx} visible={s.is_visible} onDone={reload} onDelete={() => db("home_sections").delete().eq("id", s.id).then(reload)} />
       </div>
       <RichEditor value={content} onChange={setContent} />
-      <button className={addBtn} onClick={() => db("home_sections").update({ title, content }).eq("id", s.id).then(reload)}><Save className="w-3.5 h-3.5" /> Salva sezione</button>
+      <button className={addBtn} onClick={() => db("home_sections").update({ title, content: markStyled(content) }).eq("id", s.id).then(reload)}><Save className="w-3.5 h-3.5" /> Salva sezione</button>
     </div>
   );
 }
@@ -157,7 +161,7 @@ export function EventsTab() {
   const [events, load] = useList<SiteEvent>("events");
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-400">Gli eventi visibili compaiono in home; quelli con data passata vengono nascosti automaticamente.</p>
+      <p className="text-sm text-site-muted">Gli eventi visibili compaiono in home; quelli con data passata vengono nascosti automaticamente.</p>
       <button className={addBtn} onClick={() => db("events").insert({ title: "Nuovo evento", sort_order: events.length + 1 }).then(load)}><Plus className="w-3.5 h-3.5" /> Evento</button>
       {events.map((e, i) => <EventEditor key={e.id} e={e} idx={i} list={events} reload={load} />)}
     </div>
@@ -176,7 +180,7 @@ function EventEditor({ e, idx, list, reload }: { e: SiteEvent; idx: number; list
       <RichEditor value={f.description} onChange={(v) => setF((x) => ({ ...x, description: v }))} />
       <div className="flex flex-wrap gap-3 items-center">
         <ImagePicker url={f.image_url} folder="events" onChange={(u) => setF({ ...f, image_url: u })} />
-        <button className={addBtn} onClick={() => db("events").update({ ...f, event_date: f.event_date || null }).eq("id", e.id).then(reload)}><Save className="w-3.5 h-3.5" /> Salva evento</button>
+        <button className={addBtn} onClick={() => db("events").update({ ...f, description: markStyled(f.description), event_date: f.event_date || null }).eq("id", e.id).then(reload)}><Save className="w-3.5 h-3.5" /> Salva evento</button>
       </div>
     </div>
   );

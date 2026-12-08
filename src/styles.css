@@ -22,12 +22,20 @@
   --color-site-logo: oklch(0.95 0.02 85);
   --color-site-plate: oklch(0.24 0.035 160);
   --color-site-gold: oklch(0.76 0.12 80);
-  --color-site-bg: oklch(0.147 0.004 49.25);
-  --color-site-panel: oklch(0.268 0.007 34.298);
-  --color-site-text: oklch(0.97 0.001 106.424);
-  --color-site-muted: oklch(0.709 0.01 56.259);
-  --color-site-accent: oklch(0.828 0.189 84.429);
-  --color-site-border: oklch(0.374 0.01 67.558);
+  /* Colori del sito pubblico: guidati dalle variabili --site-* così la sezione
+     Design dell'area riservata può cambiarli senza toccare il codice. */
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-soft: var(--site-bg-soft);
+  --color-site-panel: var(--site-panel);
+  --color-site-panel-strong: var(--site-panel-strong);
+  --color-site-text: var(--site-text);
+  --color-site-text-soft: var(--site-text-soft);
+  --color-site-muted: var(--site-muted);
+  --color-site-muted-dim: var(--site-muted-dim);
+  --color-site-accent: var(--site-accent);
+  --color-site-accent-strong: var(--site-accent-strong);
+  --color-site-border: var(--site-border);
+  --color-site-border-soft: var(--site-border-soft);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -68,6 +76,27 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Valori predefiniti del sito pubblico (palette della trattoria). */
+:root {
+  --site-bg: oklch(0.147 0.004 49.25);
+  --site-bg-soft: oklch(0.216 0.006 56.043);
+  --site-panel: oklch(0.268 0.007 34.298);
+  --site-panel-strong: oklch(0.374 0.01 67.558);
+  --site-text: oklch(0.97 0.001 106.424);
+  --site-text-soft: oklch(0.869 0.005 56.366);
+  --site-muted: oklch(0.709 0.01 56.259);
+  --site-muted-dim: oklch(0.553 0.013 58.071);
+  --site-accent: oklch(0.828 0.189 84.429);
+  --site-accent-strong: oklch(0.769 0.188 70.08);
+  --site-border: oklch(0.374 0.01 67.558);
+  --site-border-soft: oklch(0.268 0.007 34.298);
+  --site-heading-font: "Playfair Display", Georgia, serif;
+  --site-body-font: "Inter", system-ui, sans-serif;
+  --site-design-image: none;
+  /* Granulosità morbida usata dagli sfondi artistici. */
+  --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.1'/%3E%3C/svg%3E");
 }
 
 :root {
@@ -155,11 +184,112 @@
 body {
   background-color: #0c0a09;
   color: #f5f5f4;
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: var(--site-body-font);
   -webkit-font-smoothing: antialiased;
 }
 ::selection { background: rgb(245 158 11 / 0.3); color: #fffbeb; }
-.font-serif { font-family: "Playfair Display", Georgia, serif; }
+.font-serif { font-family: var(--site-heading-font); }
+
+/* Testo formattato (pagine, home, descrizioni): qui i paragrafi devono respirare.
+   Tailwind azzera i margini dei <p>, così un testo lungo risultava tutto attaccato
+   e le righe vuote inserite nell'editor non creavano spazio. */
+/* Un semplice "a capo" non deve creare spazio: i paragrafi stanno attaccati.
+   Lo spazio lo decide chi scrive lasciando una riga vuota, che qui diventa alta
+   quanto una riga di testo. */
+.rich-text p { margin: 0; }
+.rich-text p:empty { min-height: 1.5em; }
+.rich-text p:empty::after { content: ""; display: inline-block; }
+.rich-text h1, .rich-text h2, .rich-text h3 { margin: 0.6em 0 0.15em; }
+.rich-text > :first-child { margin-top: 0; }
+.rich-text ul, .rich-text ol { margin: 0.35em 0; }
+.rich-text ul { padding-left: 1.25em; list-style: disc; }
+.rich-text ol { padding-left: 1.25em; list-style: decimal; }
+.rich-text li + li { margin-top: 0.35em; }
+.rich-text h1, .rich-text h2, .rich-text h3 { font-family: var(--site-heading-font); line-height: 1.25; }
+.rich-text h1 { font-size: 1.75em; }
+.rich-text h2 { font-size: 1.4em; }
+.rich-text h3 { font-size: 1.15em; }
+.rich-text strong { font-weight: 700; }
+.rich-text em { font-style: italic; }
+.rich-text a { text-decoration: underline; }
+
+/* Editor di testo del pannello: la barra dei comandi non allarga mai il contenitore
+   (scorre in orizzontale), e il testo va a capo invece di sfondare i bordi. */
+.rich-editor-toolbar {
+  max-width: 100%;
+  min-width: 0;
+}
+.rich-editor-toolbar > * { flex-shrink: 0; }
+.rich-editor-content {
+  min-height: var(--editor-min-height, 140px);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.rich-editor-content > * { max-width: 100%; }
+@media (max-width: 639px) {
+  .rich-editor-content { min-height: min(var(--editor-min-height, 140px), 180px); }
+}
+
+/* Sfondi selezionabili dalla sezione Design (tinta unita, carta, righe, punti, griglia). */
+[data-design-style="paper"] {
+  background-image: var(--site-design-image, none), radial-gradient(oklch(1 0 0 / 3%) 1px, transparent 1px);
+  background-size: auto, 4px 4px;
+}
+[data-design-style="lines"] {
+  background-image: var(--site-design-image, none), repeating-linear-gradient(0deg, oklch(1 0 0 / 4%) 0 1px, transparent 1px 28px);
+}
+[data-design-style="dots"] {
+  background-image: var(--site-design-image, none), radial-gradient(oklch(1 0 0 / 8%) 1.5px, transparent 1.5px);
+  background-size: auto, 18px 18px;
+}
+[data-design-style="grid"] {
+  background-image: var(--site-design-image, none), repeating-linear-gradient(0deg, oklch(1 0 0 / 4%) 0 1px, transparent 1px 40px), repeating-linear-gradient(90deg, oklch(1 0 0 / 4%) 0 1px, transparent 1px 40px);
+}
+
+/* Sfondi artistici: macchie morbide, venature e luci, senza motivi geometrici. */
+[data-design-style="velluto"] {
+  background-image:
+    var(--site-design-image, none),
+    radial-gradient(65% 55% at 18% 0%, rgb(255 240 220 / 9%), transparent 70%),
+    radial-gradient(55% 50% at 85% 12%, rgb(255 220 180 / 6%), transparent 70%),
+    radial-gradient(120% 90% at 50% 120%, rgb(0 0 0 / 45%), transparent 60%),
+    var(--site-grain);
+  background-size: auto, auto, auto, auto, 180px 180px;
+}
+[data-design-style="marmo"] {
+  background-image:
+    var(--site-design-image, none),
+    repeating-radial-gradient(130% 100% at 115% -20%, rgb(150 150 150 / 7%) 0 1px, transparent 1px 22px),
+    radial-gradient(80% 60% at 0% 100%, rgb(160 160 160 / 6%), transparent 70%),
+    var(--site-grain);
+  background-size: auto, auto, auto, 180px 180px;
+}
+[data-design-style="fumo"] {
+  background-image:
+    var(--site-design-image, none),
+    radial-gradient(45% 35% at 22% 28%, rgb(150 150 150 / 8%), transparent 72%),
+    radial-gradient(40% 32% at 72% 52%, rgb(150 150 150 / 6%), transparent 72%),
+    radial-gradient(55% 45% at 45% 88%, rgb(150 150 150 / 5%), transparent 72%),
+    var(--site-grain);
+  background-size: auto, auto, auto, auto, 180px 180px;
+}
+[data-design-style="tramonto"] {
+  background-image:
+    var(--site-design-image, none),
+    linear-gradient(180deg, transparent 40%, rgb(234 88 12 / 12%) 78%, rgb(190 18 60 / 14%) 100%),
+    radial-gradient(60% 40% at 50% 105%, rgb(251 191 36 / 16%), transparent 70%),
+    var(--site-grain);
+  background-size: auto, auto, auto, 180px 180px;
+}
+[data-design-style="chiaroscuro"] {
+  background-image:
+    var(--site-design-image, none),
+    radial-gradient(65% 55% at 50% 30%, rgb(255 255 255 / 7%), transparent 72%),
+    radial-gradient(140% 110% at 50% 45%, transparent 40%, rgb(0 0 0 / 55%) 100%),
+    var(--site-grain);
+  background-size: auto, auto, auto, 180px 180px;
+}
+[data-design-style] { background-attachment: fixed; }
 .animate-fade-in-up { animation: fadeInUp 0.7s ease-out forwards; }
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(2rem); }
@@ -179,6 +309,48 @@ html { scroll-behavior: smooth; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: #0c0a09; }
 ::-webkit-scrollbar-thumb { background: #292524; border-radius: 3px; }
+
+/*
+ * Area riservata: stessa struttura del pannello del Bistrot, ma con la palette
+ * delle pagine pubbliche della trattoria (pietra scura, testo crema, oro).
+ * I token semantici vengono ridefiniti qui così pulsanti, schede, bordi, menù
+ * laterale e finestre di dialogo usano gli stessi colori del sito.
+ */
+html.admin-theme {
+  color-scheme: dark;
+  --background: oklch(0.147 0.004 49.25);
+  --foreground: oklch(0.97 0.001 106.424);
+  --card: oklch(0.216 0.006 56.043);
+  --card-foreground: oklch(0.97 0.001 106.424);
+  --popover: oklch(0.216 0.006 56.043);
+  --popover-foreground: oklch(0.97 0.001 106.424);
+  --primary: oklch(0.828 0.189 84.429);
+  --primary-foreground: oklch(0.147 0.004 49.25);
+  --secondary: oklch(0.268 0.007 34.298);
+  --secondary-foreground: oklch(0.97 0.001 106.424);
+  --muted: oklch(0.268 0.007 34.298);
+  --muted-foreground: oklch(0.709 0.01 56.259);
+  --accent: oklch(0.268 0.007 34.298);
+  --accent-foreground: oklch(0.97 0.001 106.424);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.97 0.001 106.424);
+  --border: oklch(0.374 0.01 67.558);
+  --input: oklch(0.374 0.01 67.558);
+  --ring: oklch(0.76 0.12 80);
+  --sidebar: oklch(0.216 0.006 56.043);
+  --sidebar-foreground: oklch(0.97 0.001 106.424);
+  --sidebar-primary: oklch(0.828 0.189 84.429);
+  --sidebar-primary-foreground: oklch(0.147 0.004 49.25);
+  --sidebar-accent: oklch(0.268 0.007 34.298);
+  --sidebar-accent-foreground: oklch(0.828 0.189 84.429);
+  --sidebar-border: oklch(0.374 0.01 67.558);
+  --sidebar-ring: oklch(0.76 0.12 80);
+}
+
+html.admin-theme ::selection {
+  background: rgb(245 158 11 / 0.3);
+  color: #fffbeb;
+}
 
 /* Restaurant sign plate around the logo: dark forest frame, thin gold rule, cream inner panel. */
 .logo-plate {

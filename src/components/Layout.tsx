@@ -4,6 +4,7 @@ import { Menu, X, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { getVisiblePages } from "@/lib/cms";
+import { designCssVars, fetchDesign, normalizeDesign, type DesignSettings } from "@/lib/site-design";
 import logoAsset from "@/assets/logo-trattoria.png.asset.json";
 
 const logo = logoAsset.url;
@@ -26,6 +27,29 @@ export default function Layout({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const pathname = useLocation({ select: (l) => l.pathname });
   const { data: pages } = useQuery({ queryKey: ["pages"], queryFn: getVisiblePages });
+  const [design, setDesign] = useState<DesignSettings | null>(null);
+
+  // Design salvato dall'area riservata: colori, caratteri, sfondo e logo.
+  useEffect(() => {
+    const load = () => fetchDesign().then(setDesign).catch(() => {});
+    load();
+    window.addEventListener("site-design-changed", load);
+    return () => window.removeEventListener("site-design-changed", load);
+  }, []);
+
+  // Anteprima dal vivo nella scheda Design dell'area riservata.
+  useEffect(() => {
+    if (window.parent === window) return;
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== "trattoria-design-preview") return;
+      setDesign(normalizeDesign(event.data.settings));
+    };
+    window.addEventListener("message", receive);
+    window.parent.postMessage({ type: "trattoria-preview-ready" }, window.location.origin);
+    return () => window.removeEventListener("message", receive);
+  }, []);
+
+  const brandLogo = design?.logoUrl || logo;
   const navLinks = [
     { to: "/", label: "Home" },
     ...(pages ?? defaultPages).map((p) => ({
@@ -52,18 +76,26 @@ export default function Layout({ children }: { children: ReactNode }) {
     };
   }, [sidebarOpen]);
 
+  // L'area riservata ha un proprio guscio (menù laterale + barra superiore).
+  if (pathname.startsWith("/admin")) return <>{children}</>;
+
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100">
+    <div
+      data-site-shell
+      data-design-style={design?.backgroundStyle ?? "plain"}
+      style={design ? designCssVars(design) : undefined}
+      className="min-h-screen bg-site-bg text-site-text"
+    >
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          scrolled ? "bg-stone-950/95 backdrop-blur-md shadow-lg shadow-black/20" : "bg-transparent"
+          scrolled ? "bg-site-bg/95 backdrop-blur-md shadow-lg shadow-black/20" : "bg-transparent"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20">
             <Link to="/" className="flex items-center gap-3 group">
               <img
-                src={logo}
+                src={brandLogo}
                 alt="Trattoria da Giannino est. 1974"
                 className="h-10 sm:h-12 w-auto object-contain shrink-0 logo-plate"
               />
@@ -71,7 +103,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <div className="text-sm sm:text-lg font-serif font-semibold text-site-text">
                   Trattoria da Giannino
                 </div>
-                <div className="text-[10px] sm:text-xs tracking-[0.25em] text-amber-500/80 uppercase">
+                <div className="text-[10px] sm:text-xs tracking-[0.25em] text-site-accent-strong/80 uppercase">
                   Est. 1974
                 </div>
               </div>
@@ -84,8 +116,8 @@ export default function Layout({ children }: { children: ReactNode }) {
                   to={link.to}
                   className={`px-3 py-2 text-sm tracking-wide transition-colors rounded-md ${
                     pathname === link.to
-                      ? "text-amber-400 bg-amber-500/10"
-                      : "text-stone-400 hover:text-amber-400 hover:bg-stone-800/50"
+                      ? "text-site-accent bg-site-accent-strong/10"
+                      : "text-site-muted hover:text-site-accent hover:bg-site-panel/50"
                   }`}
                 >
                   {link.label}
@@ -95,7 +127,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden p-2 text-stone-300 hover:text-amber-400 transition-colors"
+              className="lg:hidden p-2 text-site-text-soft hover:text-site-accent transition-colors"
               aria-label="Toggle menu"
             >
               {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -116,15 +148,15 @@ export default function Layout({ children }: { children: ReactNode }) {
           onClick={() => setSidebarOpen(false)}
         />
         <aside
-          className={`absolute top-0 right-0 h-full w-72 bg-stone-900 border-l border-stone-800 shadow-2xl transition-transform duration-300 ${
+          className={`absolute top-0 right-0 h-full w-72 bg-site-bg-soft border-l border-site-panel shadow-2xl transition-transform duration-300 ${
             sidebarOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
           <div className="p-6 pt-20">
             <div className="mb-8 flex flex-col items-center text-center">
-              <img src={logo} alt="Trattoria da Giannino est. 1974" className="h-20 w-auto object-contain mb-3 logo-plate" />
-              <div className="font-serif text-lg text-stone-100">Trattoria da Giannino</div>
-              <div className="text-xs tracking-[0.25em] text-amber-500/80 uppercase mt-0.5">Est. 1974</div>
+              <img src={brandLogo} alt="Trattoria da Giannino est. 1974" className="h-20 w-auto object-contain mb-3 logo-plate" />
+              <div className="font-serif text-lg text-site-text">Trattoria da Giannino</div>
+              <div className="text-xs tracking-[0.25em] text-site-accent-strong/80 uppercase mt-0.5">Est. 1974</div>
             </div>
             <nav className="flex flex-col gap-1">
               {navLinks.map((link) => (
@@ -133,8 +165,8 @@ export default function Layout({ children }: { children: ReactNode }) {
                   to={link.to}
                   className={`px-4 py-3 text-base tracking-wide rounded-lg transition-colors ${
                     pathname === link.to
-                      ? "text-amber-400 bg-amber-500/10"
-                      : "text-stone-300 hover:text-amber-400 hover:bg-stone-800/50"
+                      ? "text-site-accent bg-site-accent-strong/10"
+                      : "text-site-text-soft hover:text-site-accent hover:bg-site-panel/50"
                   }`}
                 >
                   {link.label}
@@ -147,20 +179,20 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <main>{children}</main>
 
-      <footer className="border-t border-stone-800/60 bg-stone-950">
+      <footer className="border-t border-site-panel/60 bg-site-bg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="flex flex-col items-center text-center">
-            <img src={logo} alt="Trattoria da Giannino est. 1974" className="h-20 w-auto object-contain mb-4 logo-plate" />
-            <div className="font-serif text-lg text-stone-100 mb-1">Trattoria da Giannino est. 1974</div>
-            <p className="text-sm text-stone-500 mb-6">Cucina, passione e tradizione siciliana dal 1974</p>
+            <img src={brandLogo} alt="Trattoria da Giannino est. 1974" className="h-20 w-auto object-contain mb-4 logo-plate" />
+            <div className="font-serif text-lg text-site-text mb-1">Trattoria da Giannino est. 1974</div>
+            <p className="text-sm text-site-muted-dim mb-6">Cucina, passione e tradizione siciliana dal 1974</p>
             <div className="flex flex-wrap gap-4 justify-center mb-6">
               {navLinks.map((link) => (
-                <NavLink key={link.to} to={link.to} className="text-sm text-stone-400 hover:text-amber-400 transition-colors">
+                <NavLink key={link.to} to={link.to} className="text-sm text-site-muted hover:text-site-accent transition-colors">
                   {link.label}
                 </NavLink>
               ))}
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-stone-600">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-site-muted-dim">
               <span>&copy; {new Date().getFullYear()} Trattoria da Giannino est. 1974. Tutti i diritti riservati.</span>
               <Button asChild variant="link" size="sm" className="h-auto px-0 py-1 text-xs text-site-muted hover:text-site-accent">
                 <Link to="/admin"><LockKeyhole className="size-3" aria-hidden="true" />Area Riservata</Link>

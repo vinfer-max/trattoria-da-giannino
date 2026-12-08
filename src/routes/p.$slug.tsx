@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
 import MenuPageView from "@/components/MenuPageView";
+import AboutSections from "@/components/AboutSections";
 import { getPageBySlug } from "@/lib/cms";
 
 export const Route = createFileRoute("/p/$slug")({
@@ -25,7 +26,17 @@ export const Route = createFileRoute("/p/$slug")({
 function DynamicPage() {
   const { slug } = Route.useParams();
   const { data: page, isLoading } = useQuery({ queryKey: ["page", slug], queryFn: () => getPageBySlug(slug) });
-  if (isLoading) return <div className="pt-32 text-center text-stone-400">Caricamento…</div>;
-  if (!page || !page.is_visible) return <div className="pt-32 pb-20 text-center text-stone-400">Pagina non trovata.</div>;
-  return <MenuPageView page={page.slug} icon={<BookOpen />} title={page.title} subtitle={page.subtitle ?? ""} showIndex />;
+  if (isLoading) return <div className="pt-32 text-center text-site-muted">Caricamento…</div>;
+  if (!page || !page.is_visible) return <div className="pt-32 pb-20 text-center text-site-muted">Pagina non trovata.</div>;
+  return (
+    <MenuPageView
+      page={page.slug}
+      icon={<BookOpen />}
+      title={page.title}
+      subtitle={page.subtitle ?? ""}
+      extra={page.slug.startsWith("chi-siamo") ? <AboutSections /> : undefined}
+      preserveContentStyles
+      showIndex
+    />
+  );
 }

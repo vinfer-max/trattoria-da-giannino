@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import RichEditor from "@/components/RichEditor";
 import { getSettings, saveSetting } from "@/lib/cms";
 import { CONTACTS_KEY, parseContacts, type ContactDetails } from "@/lib/contacts";
+import { markStyled } from "@/lib/rich-html";
 
 export default function ContactsAdmin() {
   const [contacts, setContacts] = useState<ContactDetails | null>(null);
@@ -27,8 +28,8 @@ export default function ContactsAdmin() {
     if (!contacts) return;
     setBusy(true); setMessage("");
     try {
-      await saveSetting(CONTACTS_KEY, JSON.stringify(contacts));
-      await saveSetting("contatti_content", intro);
+      await saveSetting(CONTACTS_KEY, JSON.stringify({ ...contacts, address: markStyled(contacts.address), hours: markStyled(contacts.hours) }));
+      await saveSetting("contatti_content", markStyled(intro));
       await qc.invalidateQueries({ queryKey: ["settings"] });
       setMessage("Contatti salvati!");
     } catch { setMessage("Salvataggio non riuscito. Le modifiche non sono state salvate: riprova."); }

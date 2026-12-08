@@ -7,3 +7,6 @@
 - [ ] Replace the contacts map with Google Maps. Embed implemented; connector approval pending.
 - [x] Add Area Riservata with a lock beside the footer copyright.
 - [ ] Verify contact editing and public display.
+--- nuove attività ---
+- [x] Trasferire dalla repository le pagine Prenotazioni e Chi siamo, il pannello Design e l'editor avanzato.
+- [ ] Verificare navigazione, regole delle prenotazioni, invio email e resa su desktop/mobile.

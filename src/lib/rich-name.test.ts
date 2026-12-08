@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { markStyled } from "./rich-html";
 import { nameEditorContent, plainName } from "./rich-name";
 
 describe("catalog name handling", () => {
@@ -8,9 +9,12 @@ describe("catalog name handling", () => {
   it("rejects an editor value containing no name", () => {
     expect(plainName("<p><br></p>")).toBe("");
   });
-  it("preserves rich formatting for editing", () => {
+  it("preserves rich formatting saved by the editor", () => {
     const html = '<p><span style="color: #dc2626">Caffè</span></p>';
-    expect(nameEditorContent(html)).toBe(html);
+    expect(nameEditorContent(markStyled(html))).toBe(html);
+  });
+  it("removes legacy theme styles so the site design remains in control", () => {
+    expect(nameEditorContent('<p><span style="color: #dc2626">Caffè</span></p>')).toBe("<p>Caffè</p>");
   });
   it("escapes existing literal names instead of treating them as tags", () => {
     expect(nameEditorContent("Caffè & latte <speciale>")).toBe("Caffè &amp; latte &lt;speciale&gt;");

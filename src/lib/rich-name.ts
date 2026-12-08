@@ -1,3 +1,5 @@
+import { isStyledHtml, stripStyleMarker, stripThemeStyles } from "@/lib/rich-html";
+
 /** Plain labels for search, selectors, slugs and alternative text. */
 export function plainName(value: string): string {
   return value.replace(/<[^>]*>/g, " ")
@@ -11,6 +13,11 @@ export function plainName(value: string): string {
 
 /** Existing plain names must not be interpreted as HTML by the editor. */
 export function nameEditorContent(value: string): string {
-  if (/<\/?(?:p|span|strong|em|u|s|h[1-6]|ul|ol|li|blockquote|a|br)\b/i.test(value)) return value;
+  // Nome salvato dall'area riservata: la sua formattazione va conservata.
+  if (isStyledHtml(value)) return stripStyleMarker(value);
+  if (/<\/?(?:p|span|strong|em|u|s|h[1-6]|ul|ol|li|blockquote|a|br)\b/i.test(value)) {
+    // Stili scritti a mano dal vecchio editor non devono cambiare l'aspetto del testo.
+    return stripThemeStyles(value);
+  }
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

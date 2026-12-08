@@ -15,6 +15,8 @@ export default function MenuPageView({
   subtitle,
   showIndex = false,
   note,
+  extra,
+  preserveContentStyles = false,
 }: {
   page: string;
   icon: ReactNode;
@@ -22,6 +24,8 @@ export default function MenuPageView({
   subtitle: string;
   showIndex?: boolean;
   note?: string;
+  extra?: ReactNode;
+  preserveContentStyles?: boolean;
 }) {
   const pageRef = useRef<HTMLDivElement>(null);
   const indexRef = useRef<HTMLElement>(null);
@@ -54,11 +58,11 @@ export default function MenuPageView({
   return (
     <div ref={pageRef} className={`pt-20 sm:pt-24 ${showIndex ? "menu-page--indexed" : ""}`}>
       <section className="relative py-16 sm:py-24 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-stone-900/50 to-stone-950" />
+        <div className="absolute inset-0 bg-gradient-to-b from-site-bg-soft/50 to-site-bg" />
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="w-10 h-10 text-amber-500 mx-auto mb-4 [&>svg]:w-10 [&>svg]:h-10">{pageIcon}</div>
-          <h1 className="text-4xl sm:text-5xl font-serif text-stone-100 mb-3">{title}</h1>
-          {subtitle && <RichText html={subtitle} className="text-stone-400 text-lg" />}
+          <div className="w-10 h-10 text-site-accent-strong mx-auto mb-4 [&>svg]:w-10 [&>svg]:h-10">{pageIcon}</div>
+          <h1 className="text-4xl sm:text-5xl font-serif text-site-text mb-3">{title}</h1>
+          {subtitle && <RichText html={subtitle} preserveStyles={preserveContentStyles} className="text-site-muted text-lg" />}
         </div>
       </section>
 
@@ -80,11 +84,12 @@ export default function MenuPageView({
 
       <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
         {isLoading ? (
-          <div className="text-center py-12 text-stone-400">Caricamento…</div>
+          <div className="text-center py-12 text-site-muted">Caricamento…</div>
         ) : (
           <>
-            {note && <p className="text-sm text-stone-400 italic mb-8 text-center">{note}</p>}
-            {pageInfo?.content && <RichText html={pageInfo.content} className="text-stone-300 mb-12" />}
+            {note && <p className="text-sm text-site-muted italic mb-8 text-center">{note}</p>}
+            {pageInfo?.content && <RichText html={pageInfo.content} preserveStyles={preserveContentStyles} className="text-site-text-soft mb-12" />}
+            {extra}
             <MenuSection categories={all} />
           </>
         )}

@@ -15,7 +15,9 @@ import { Route as CaffetteriaRouteImport } from './routes/caffetteria'
 import { Route as ContattiRouteImport } from './routes/contatti'
 import { Route as DrinkRouteImport } from './routes/drink'
 import { Route as MenuRouteImport } from './routes/menu'
+import { Route as PrenotazioniRouteImport } from './routes/prenotazioni'
 import { Route as ViniRouteImport } from './routes/vini'
+import { Route as ApiPrenotazioniRouteImport } from './routes/api/prenotazioni'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,9 +50,19 @@ const MenuRoute = MenuRouteImport.update({
   path: '/menu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrenotazioniRoute = PrenotazioniRouteImport.update({
+  id: '/prenotazioni',
+  path: '/prenotazioni',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ViniRoute = ViniRouteImport.update({
   id: '/vini',
   path: '/vini',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPrenotazioniRoute = ApiPrenotazioniRouteImport.update({
+  id: '/api/prenotazioni',
+  path: '/api/prenotazioni',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PSlugRoute = PSlugRouteImport.update({
@@ -66,7 +78,9 @@ export interface FileRoutesByFullPath {
   '/contatti': typeof ContattiRoute
   '/drink': typeof DrinkRoute
   '/menu': typeof MenuRoute
+  '/prenotazioni': typeof PrenotazioniRoute
   '/vini': typeof ViniRoute
+  '/api/prenotazioni': typeof ApiPrenotazioniRoute
   '/p/$slug': typeof PSlugRoute
 }
 export interface FileRoutesByTo {
@@ -76,7 +90,9 @@ export interface FileRoutesByTo {
   '/contatti': typeof ContattiRoute
   '/drink': typeof DrinkRoute
   '/menu': typeof MenuRoute
+  '/prenotazioni': typeof PrenotazioniRoute
   '/vini': typeof ViniRoute
+  '/api/prenotazioni': typeof ApiPrenotazioniRoute
   '/p/$slug': typeof PSlugRoute
 }
 export interface FileRoutesById {
@@ -87,7 +103,9 @@ export interface FileRoutesById {
   '/contatti': typeof ContattiRoute
   '/drink': typeof DrinkRoute
   '/menu': typeof MenuRoute
+  '/prenotazioni': typeof PrenotazioniRoute
   '/vini': typeof ViniRoute
+  '/api/prenotazioni': typeof ApiPrenotazioniRoute
   '/p/$slug': typeof PSlugRoute
 }
 export interface FileRouteTypes {
@@ -99,7 +117,9 @@ export interface FileRouteTypes {
     | '/contatti'
     | '/drink'
     | '/menu'
+    | '/prenotazioni'
     | '/vini'
+    | '/api/prenotazioni'
     | '/p/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -109,7 +129,9 @@ export interface FileRouteTypes {
     | '/contatti'
     | '/drink'
     | '/menu'
+    | '/prenotazioni'
     | '/vini'
+    | '/api/prenotazioni'
     | '/p/$slug'
   id:
     | '__root__'
@@ -119,7 +141,9 @@ export interface FileRouteTypes {
     | '/contatti'
     | '/drink'
     | '/menu'
+    | '/prenotazioni'
     | '/vini'
+    | '/api/prenotazioni'
     | '/p/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -130,7 +154,9 @@ export interface RootRouteChildren {
   ContattiRoute: typeof ContattiRoute
   DrinkRoute: typeof DrinkRoute
   MenuRoute: typeof MenuRoute
+  PrenotazioniRoute: typeof PrenotazioniRoute
   ViniRoute: typeof ViniRoute
+  ApiPrenotazioniRoute: typeof ApiPrenotazioniRoute
   PSlugRoute: typeof PSlugRoute
 }
 
@@ -178,11 +204,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prenotazioni': {
+      id: '/prenotazioni'
+      path: '/prenotazioni'
+      fullPath: '/prenotazioni'
+      preLoaderRoute: typeof PrenotazioniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vini': {
       id: '/vini'
       path: '/vini'
       fullPath: '/vini'
       preLoaderRoute: typeof ViniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/prenotazioni': {
+      id: '/api/prenotazioni'
+      path: '/api/prenotazioni'
+      fullPath: '/api/prenotazioni'
+      preLoaderRoute: typeof ApiPrenotazioniRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$slug': {
@@ -202,7 +242,9 @@ const rootRouteChildren: RootRouteChildren = {
   ContattiRoute: ContattiRoute,
   DrinkRoute: DrinkRoute,
   MenuRoute: MenuRoute,
+  PrenotazioniRoute: PrenotazioniRoute,
   ViniRoute: ViniRoute,
+  ApiPrenotazioniRoute: ApiPrenotazioniRoute,
   PSlugRoute: PSlugRoute,
 }
 export const routeTree = rootRouteImport
