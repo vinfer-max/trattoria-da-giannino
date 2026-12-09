@@ -10,3 +10,6 @@
 --- nuove attività ---
 - [x] Trasferire dalla repository le pagine Prenotazioni e Chi siamo, il pannello Design e l'editor avanzato.
 - [ ] Verificare navigazione, regole delle prenotazioni, invio email e resa su desktop/mobile.
+- [ ] Correggere e verificare assegnazione automatica admin e riservatezza dei ruoli.
+- [ ] Aggiornare le dipendenze vulnerabili e verificare il sito.
+- [ ] Correggere i link immagini ventennali: immagini pubbliche bloccate dalla policy del workspace; in attesa della scelta dell’utente.
