@@ -50,6 +50,13 @@
       "when": 1794096317966,
       "tag": "0006_page_content",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796778983383,
+      "tag": "0007_harden_admin_role_checks",
+      "breakpoints": true
     }
   ]
 }
